@@ -7968,7 +7968,7 @@ body::before,body::after { filter:none; opacity:.35; }
     }
 
     var appCls = 'app' + (s.ui.sidebarCollapsed ? ' is-collapsed' : '') + (s.ui.drawerOpen ? ' drawer-open' : '');
-    root.innerHTML = '<a class="skip-link" href="#content">' + esc(t('common.skipToContent')) + '</a>' +
+    var nextAppHtml = '<a class="skip-link" href="#content">' + esc(t('common.skipToContent')) + '</a>' +
       '<div class="' + appCls + '" id="appShell">' +
       NX.shell.sidebar() +
       '<div class="main">' +
@@ -7979,6 +7979,9 @@ body::before,body::after { filter:none; opacity:.35; }
       '</div>' +
       '<div class="scrim" data-action="ui:drawer-close"></div>' +
       '</div>';
+    var nextAppTemplate = document.createElement('template');
+    nextAppTemplate.innerHTML = nextAppHtml;
+    morphLiveChildren(root, nextAppTemplate.content);
 
     NX.charts.bindAll(root);
     NX.tour.sync();

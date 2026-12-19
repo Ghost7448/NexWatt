@@ -926,12 +926,12 @@ void mqttTick(unsigned long now) {
       lastWifiTryMs = now;
       if (!wifiStarted) {
         WiFi.mode(WIFI_STA);
-        WiFi.begin(WIFI_SSID, WIFI_PASS);
+        WiFi.begin(WIFI_SSID, WIFI_PASS, 6);
         wifiStarted = true;
         logLine("WIFI", String("connecting to ") + WIFI_SSID);
       } else {
         WiFi.disconnect();
-        WiFi.begin(WIFI_SSID, WIFI_PASS);
+        WiFi.begin(WIFI_SSID, WIFI_PASS, 6);
         logLine("WIFI", "retrying the network");
       }
     }
@@ -947,11 +947,22 @@ void mqttTick(unsigned long now) {
   if (now - lastMqttTryMs < 3000UL) return;
   lastMqttTryMs = now;
 
-  if (mqtt.connect(MQTT_CLIENT_ID)) {
-    mqtt.setBufferSize(1400);
+  mqtt.setBufferSize(1400);
+  netClient.setTimeout(8000);
+  IPAddress brokerIp;
+  bool resolved = WiFi.hostByName(MQTT_HOST, brokerIp);
+  logLine("MQTT", String("wifi=") + String(WiFi.status()) + " ip=" + WiFi.localIP().toString() + " dns=" + (resolved ? brokerIp.toString() : String("FAILED")) + " heap=" + String(ESP.getFreeHeap()));
+  if (!resolved) return;
+  mqtt.setServer(brokerIp, MQTT_PORT);
+  mqtt.setCallback(onMqttMessage);
+  // Wokwi gives every simulation the same default WiFi MAC (24:0a:c4:00:01:10),
+  // so an id derived from it is identical in every run and two simulations would
+  // keep disconnecting each other. A random id per boot is unique to this run.
+  static String clientId = String(MQTT_CLIENT_ID) + "-" + String((uint32_t)esp_random(), HEX);
+  if (mqtt.connect(clientId.c_str())) {
     mqtt.publish(TOPIC_STATUS, "online", true);
     mqtt.subscribe(TOPIC_COMMAND, 0);
-    logLine("MQTT", String("connected to ") + MQTT_HOST + ", publishing on " + TOPIC_TELEMETRY);
+    logLine("MQTT", String("ip ") + WiFi.localIP().toString() + " -> connected to " + MQTT_HOST + ", publishing on " + TOPIC_TELEMETRY);
     logLine("MQTT", String("listening on ") + TOPIC_COMMAND);
   } else {
     logLine("MQTT", String("connect failed, state ") + String(mqtt.state()));

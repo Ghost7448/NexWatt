@@ -4793,6 +4793,31 @@ body::before,body::after { filter:none; opacity:.35; }
 
   var STALE_MS = 4000;
   var CLEAR_MS = 15000;
+  /* A simulator can run far slower than real time: a sketch that publishes once
+     per simulated second may reach the page once every eight or ten seconds.
+     The freshness window therefore follows the cadence actually observed, so a
+     slow but healthy stream stays connected. The age itself is never adjusted,
+     and a stream that really stops still goes stale and then offline. */
+  var STALE_FACTOR = 2.5;
+  var STALE_MAX_MS = 30000;
+  var CLEAR_MAX_MS = 90000;
+  var gaps = [];
+
+  function medianGap() {
+    if (!gaps.length) return 0;
+    var s = gaps.slice().sort(function (a, b) { return a - b; });
+    return s[Math.floor(s.length / 2)];
+  }
+
+  function staleWindow() {
+    var g = medianGap();
+    if (!g) return STALE_MS;
+    return Math.min(Math.max(STALE_MS, g * STALE_FACTOR), STALE_MAX_MS);
+  }
+
+  function clearWindow() {
+    return Math.min(Math.max(CLEAR_MS, staleWindow() * STALE_FACTOR), CLEAR_MAX_MS);
+  }
 
   var client = null;
   var lastSnapshot = null;
@@ -4887,6 +4912,7 @@ body::before,body::after { filter:none; opacity:.35; }
     var parsed;
     try { parsed = JSON.parse(text); } catch (e) { lastError = { code: 'BAD_PAYLOAD', detail: text.slice(0, 120) }; return; }
     if (!parsed || typeof parsed !== 'object') { return; }
+    if (lastAt) { gaps.push(Date.now() - lastAt); if (gaps.length > 12) gaps.shift(); }
     lastAt = Date.now();
     lastPayload = parsed;
     lastSnapshot = toSnapshot(parsed, lastAt);
@@ -4997,13 +5023,13 @@ body::before,body::after { filter:none; opacity:.35; }
         });
       }
       var age = now - lastAt;
-      if (age > CLEAR_MS) {
+      if (age > clearWindow()) {
         lastSnapshot = null;
         return Promise.resolve({ ok: false, code: 'NO_DATA', ts: now, detail: 'No telemetry for ' + Math.round(age / 1000) + ' s.' });
       }
       var snap = lastSnapshot;
       snap.ts = lastAt;
-      snap.stale = age > STALE_MS;
+      snap.stale = age > staleWindow();
       snap.ageMs = age;
       snap.rate = rate();
       snap.count = msgCount;

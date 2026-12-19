@@ -1,0 +1,77 @@
+# NexWatt — Smart Room Energy Management
+
+Live dashboard for the NexWatt room unit (ESP32, Wokwi), Team 302217.
+
+The dashboard is static: no server, no database, no accounts. It reads the room
+over MQTT on WebSocket and publishes control commands back on a second topic.
+
+## The link
+
+| | |
+|---|---|
+| Broker (dashboard, WSS) | `wss://broker.hivemq.com:8884/mqtt` |
+| Broker (sketch, TCP) | `broker.hivemq.com:1883` |
+| Telemetry topic | `nexwatt/302217/telemetry` |
+| Command topic | `nexwatt/302217/command` |
+| Status topic | `nexwatt/302217/status` |
+| Payload | one JSON document per second |
+
+Both sides must use the same broker and the same two topics. The dashboard can
+change them on **Settings → System** without touching the code; the sketch has
+them at the top, under `MQTT link`.
+
+## Run it
+
+Open `index.html`, or serve the folder:
+
+```
+python3 -m http.server 8000
+```
+
+Nothing is invented. With no telemetry the page shows Unknown everywhere and a
+strip naming the topic; values are never filled in to look alive. A document
+older than 4 s marks the link stale, and older than 15 s clears the readings.
+
+## The device
+
+`sketch/nexwatt.ino` is the Wokwi sketch: PIR on GPIO27, presence test input on
+GPIO32, fault input on GPIO33, lux on GPIO34, power on GPIO35, DS18B20 on
+GPIO26, servo on GPIO13, IR LED on GPIO4, status LED on GPIO2.
+
+Paste it into the Wokwi project, add the **PubSubClient** library, and start the
+simulation. Wokwi's network is `Wokwi-GUEST` and takes no password; on real
+hardware only `WIFI_SSID` and `WIFI_PASS` change.
+
+The sketch publishes the same JSON line it already printed on the serial port,
+and it listens on the command topic:
+
+```json
+{"device":"light","action":"off"}
+{"device":"ac","action":"on"}
+{"device":"mode","action":"manual"}
+```
+
+Those run through the same functions the serial commands use, so the automation,
+the health model and the logs behave exactly as they do locally.
+
+## What the dashboard shows
+
+- **Overview** — room state, the four main readings, both devices, alerts.
+- **Room Monitoring** — how PIR and mmWave combine into one occupancy decision,
+  sensor health table, temperature history.
+- **Device Control** — requested and confirmed state kept apart; a command is
+  only "confirmed" when the device's own telemetry says so.
+- **Energy Analytics** — voltage, current, power, energy, and a trend built from
+  the documents received since the page was opened.
+- **Activity Log** — occupancy, control, connection and system events.
+- **Settings** — dark/light/system themes, eight accents, English and Arabic
+  (full RTL), broker and topic settings, the firmware's thresholds, diagnostics.
+- **Help Center** — how the link works and what to check when it goes quiet.
+
+## Notes
+
+- Themes and link settings persist in `localStorage`.
+- Animation respects `prefers-reduced-motion`, and there is an in-app switch.
+- The broker is public: anyone who knows the topic can read it and publish to
+  it. For anything beyond coursework, use a private broker with credentials.
+- The charts hold two hours of samples in memory. A reload starts a new buffer.

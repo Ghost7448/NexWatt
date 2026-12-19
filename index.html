@@ -7862,10 +7862,21 @@ body::before,body::after { filter:none; opacity:.35; }
 
     applyDocument();
 
-    /* the help page holds no live data; skip poll re-renders so open topics stay open */
-    if (reason === 'poll' && s.route.page === 'help') {
-      NX.tour.sync();
-      return;
+    /* Live telemetry updates only the page content. Keep the app shell, sidebar,
+       header, scroll position and focused controls mounted to avoid visible flicker. */
+    if (reason === 'poll') {
+      if (s.route.page === 'help') {
+        NX.tour.sync();
+        return;
+      }
+      var liveContent = document.getElementById('content');
+      if (liveContent) {
+        var liveHtml = pageHtml().replace(/\bpage-enter\b/g, 'live-page');
+        liveContent.innerHTML = liveHtml;
+        NX.charts.bindAll(liveContent);
+        NX.tour.sync();
+        return;
+      }
     }
 
     var active = document.activeElement;

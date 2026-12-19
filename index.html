@@ -7854,6 +7854,84 @@ body::before,body::after { filter:none; opacity:.35; }
     }
   }
 
+  /* Minimal DOM morphing for telemetry updates. Matching elements are
+     reused; only changed text/attributes and genuinely changed nodes are touched. */
+  function morphLiveChildren(parent, incomingParent) {
+    var oldNodes = Array.prototype.slice.call(parent.childNodes);
+    var newNodes = Array.prototype.slice.call(incomingParent.childNodes);
+    var keyed = {};
+    oldNodes.forEach(function (node) {
+      if (node.nodeType === 1) {
+        var key = node.getAttribute('data-key') || node.id;
+        if (key) { keyed[key] = node; }
+      }
+    });
+    var cursor = parent.firstChild;
+    newNodes.forEach(function (fresh, index) {
+      var key = fresh.nodeType === 1 ? (fresh.getAttribute('data-key') || fresh.id) : null;
+      var current = key && keyed[key] ? keyed[key] : cursor;
+      if (!current) {
+        parent.appendChild(fresh.cloneNode(true));
+        return;
+      }
+      if (current !== cursor) { parent.insertBefore(current, cursor); }
+      if (current.nodeType !== fresh.nodeType ||
+          (current.nodeType === 1 && current.tagName !== fresh.tagName)) {
+        parent.replaceChild(fresh.cloneNode(true), current);
+        cursor = parent.childNodes[index + 1] || null;
+        return;
+      }
+      morphLiveNode(current, fresh);
+      cursor = current.nextSibling;
+    });
+    while (cursor) {
+      var next = cursor.nextSibling;
+      parent.removeChild(cursor);
+      cursor = next;
+    }
+  }
+
+  function morphLiveNode(current, fresh) {
+    if (current.nodeType === 3 || current.nodeType === 8) {
+      if (current.nodeValue !== fresh.nodeValue) { current.nodeValue = fresh.nodeValue; }
+      return;
+    }
+    if (current.nodeType !== 1) { return; }
+
+    var active = document.activeElement === current;
+    var tag = current.tagName;
+    var preserveValue = active && /^(INPUT|TEXTAREA|SELECT)$/.test(tag);
+    var oldValue = preserveValue ? current.value : null;
+    var oldStart = preserveValue && typeof current.selectionStart === 'number' ? current.selectionStart : null;
+    var oldEnd = preserveValue && typeof current.selectionEnd === 'number' ? current.selectionEnd : null;
+
+    Array.prototype.slice.call(current.attributes).forEach(function (attr) {
+      if (!fresh.hasAttribute(attr.name)) { current.removeAttribute(attr.name); }
+    });
+    Array.prototype.slice.call(fresh.attributes).forEach(function (attr) {
+      if (current.getAttribute(attr.name) !== attr.value) {
+        current.setAttribute(attr.name, attr.value);
+      }
+    });
+
+    if (tag === 'INPUT') {
+      if (!preserveValue && current.value !== fresh.value) { current.value = fresh.value; }
+      if (current.checked !== fresh.checked && !active) { current.checked = fresh.checked; }
+    } else if (tag === 'TEXTAREA') {
+      if (!preserveValue && current.value !== fresh.value) { current.value = fresh.value; }
+    } else if (tag === 'SELECT') {
+      if (!preserveValue && current.value !== fresh.value) { current.value = fresh.value; }
+    }
+
+    morphLiveChildren(current, fresh);
+    if (preserveValue && current.value !== oldValue) {
+      current.value = oldValue;
+      if (oldStart !== null && current.setSelectionRange) {
+        try { current.setSelectionRange(oldStart, oldEnd); } catch (e) {}
+      }
+    }
+  }
+
   /* ---------------------------------------------------------------- render */
   function render(reason) {
     var s = NX.store.state;
@@ -7862,8 +7940,9 @@ body::before,body::after { filter:none; opacity:.35; }
 
     applyDocument();
 
-    /* Live telemetry updates only the page content. Keep the app shell, sidebar,
-       header, scroll position and focused controls mounted to avoid visible flicker. */
+    /* Live telemetry: reconcile only changed DOM nodes. This keeps cards,
+       charts, scroll position and controls mounted instead of replacing the
+       whole page on every MQTT message. */
     if (reason === 'poll') {
       if (s.route.page === 'help') {
         NX.tour.sync();
@@ -7871,8 +7950,9 @@ body::before,body::after { filter:none; opacity:.35; }
       }
       var liveContent = document.getElementById('content');
       if (liveContent) {
-        var liveHtml = pageHtml().replace(/\bpage-enter\b/g, 'live-page');
-        liveContent.innerHTML = liveHtml;
+        var liveTemplate = document.createElement('template');
+        liveTemplate.innerHTML = pageHtml();
+        morphLiveChildren(liveContent, liveTemplate.content);
         NX.charts.bindAll(liveContent);
         NX.tour.sync();
         return;

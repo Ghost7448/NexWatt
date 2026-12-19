@@ -75,3 +75,21 @@ the health model and the logs behave exactly as they do locally.
 - The broker is public: anyone who knows the topic can read it and publish to
   it. For anything beyond coursework, use a private broker with credentials.
 - The charts hold two hours of samples in memory. A reload starts a new buffer.
+
+## If the page stays Offline
+
+Some networks (campus WiFi in particular) block outbound WebSocket on the
+broker's port even when ordinary web traffic works. The page then shows Offline
+and the strip names the topic, which is the honest reading: no data arrived.
+
+Two ways out, neither of which needs a code change:
+
+1. Change the broker on **Settings → System**. Any broker that offers MQTT over
+   WebSocket works, for example `wss://broker.emqx.io:8084/mqtt` or
+   `wss://mqtt.eclipseprojects.io:443/mqtt`. Use the same host in the sketch and
+   change the topic there too.
+2. Or try another network. The public HiveMQ broker listens on 8884 for WebSocket.
+
+The public brokers are shared and unauthenticated: anyone who knows the topic
+can read it and publish to it. For anything beyond coursework, run a broker with
+credentials.

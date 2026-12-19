@@ -7795,6 +7795,7 @@ body::before,body::after { filter:none; opacity:.35; }
   };
 
   var mediaQuery = null;
+  var renderedConnStatus = null;
 
   /* ------------------------------------------------------------------ theme */
   function resolvedTheme() {
@@ -7968,8 +7969,9 @@ body::before,body::after { filter:none; opacity:.35; }
 
     /* Live telemetry: reconcile only changed DOM nodes. This keeps cards,
        charts, scroll position and controls mounted instead of replacing the
-       whole page on every MQTT message. */
-    if (reason === 'poll') {
+       whole page on every MQTT message. Connection transitions also update
+       the shell indicators and banner via the same in-place reconciliation. */
+    if (reason === 'poll' && renderedConnStatus === s.conn.status) {
       if (s.route.page === 'help') {
         NX.tour.sync();
         return;
@@ -8008,6 +8010,7 @@ body::before,body::after { filter:none; opacity:.35; }
     var nextAppTemplate = document.createElement('template');
     nextAppTemplate.innerHTML = nextAppHtml;
     morphLiveChildren(root, nextAppTemplate.content);
+    renderedConnStatus = s.conn.status;
 
     NX.charts.bindAll(root);
     NX.tour.sync();

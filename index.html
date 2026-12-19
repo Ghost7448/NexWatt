@@ -2594,12 +2594,13 @@ body::before,body::after { filter:none; opacity:.35; }
     'conn.connectingSub': 'opening the broker link',
     'conn.offline': 'Offline',
     'conn.offlineSub': 'no telemetry',
-    /* TEMPORARY sample readings (js/services/sample.source.js) */
-    'sample.pill': 'Sample data',
-    'sample.pillSub': 'not from the device',
-    'sample.badge': 'Sample',
-    'sample.blockTitle': 'Sample data',
-    'sample.blockBody': 'Device commands are off while the sample readings are shown.',
+    /* TEMPORARY simulated readings (js/services/sample.source.js) */
+    'sim.pill': 'Live Simulation',
+    'sim.pillShort': 'Sim',
+    'sim.pillSub': 'simulated readings, not the device',
+    'sim.badge': 'Simulation',
+    'sim.blockTitle': 'Simulation mode',
+    'sim.blockBody': 'Device commands are off while simulated readings are shown.',
 
     'theme.switchDark': 'Switch to the dark theme',
     'theme.switchLight': 'Switch to the light theme',
@@ -3214,12 +3215,13 @@ body::before,body::after { filter:none; opacity:.35; }
     'conn.connectingSub': 'بيفتح الاتصال بالبروكر',
     'conn.offline': 'غير متصل',
     'conn.offlineSub': 'مفيش بيانات',
-    /* TEMPORARY sample readings (js/services/sample.source.js) */
-    'sample.pill': 'بيانات تجريبية',
-    'sample.pillSub': 'مش من الجهاز',
-    'sample.badge': 'تجريبي',
-    'sample.blockTitle': 'بيانات تجريبية',
-    'sample.blockBody': 'أوامر الجهاز متقفلة طول ما البيانات التجريبية معروضة.',
+    /* TEMPORARY simulated readings (js/services/sample.source.js) */
+    'sim.pill': 'محاكاة مباشرة',
+    'sim.pillShort': 'محاكاة',
+    'sim.pillSub': 'قراءات محاكاة، مش من الجهاز',
+    'sim.badge': 'محاكاة',
+    'sim.blockTitle': 'وضع المحاكاة',
+    'sim.blockBody': 'أوامر الجهاز متقفلة طول ما قراءات المحاكاة معروضة.',
 
     'theme.switchDark': 'الوضع الغامق',
     'theme.switchLight': 'الوضع الفاتح',
@@ -5474,27 +5476,24 @@ body::before,body::after { filter:none; opacity:.35; }
 })(window.NX = window.NX || {});
 </script>
 
-<!-- TEMPORARY: sample readings (added 2026-12-19 at the owner's request) -->
-<style id="nexwatt-sample-strip">
-.mode-strip.is-sample { flex-wrap: wrap; }
-.mode-strip.is-sample .ms-body { flex: 1 1 100%; }
-.mode-strip.is-sample .ms-text { white-space: normal; overflow: visible; text-overflow: clip; }
-.mode-strip.is-sample .ms-text span { display: block; }
-</style>
+<!-- TEMPORARY: simulated readings (added 2026-12-19 at the owner's request) -->
 <script>
 /* js/services/sample.source.js */
 /* ==========================================================================
    NexWatt — TEMPORARY sample readings
 
-   Added on 2026-12-19 at the owner's request: the dashboard shows placeholder
+   Added on 2026-12-19 at the owner's request: the dashboard shows simulated
    readings until he asks for them to be removed. Everything here stays local
    to the page:
-     - the sample snapshot replaces the transport's read() result, so nothing
-       is published to the broker and the real telemetry buffer is untouched;
+     - the simulated snapshot replaces the transport's read() result, so
+       nothing is published to the broker and the real telemetry buffer stays
+       untouched;
      - command and mode changes come back blocked, so nothing reaches a device;
-     - a labelled strip says the numbers are samples, in Arabic and English.
+     - a compact "Live Simulation" label (header pill, sidebar chip, Overview
+       connection badge) says in Arabic and English that the numbers are
+       simulated, not device readings.
 
-   To remove: delete this <style> and <script> block. The three call sites
+   To remove: delete this <script> block. The three call sites
    (js/app.js render, js/components/shell.js linkState, js/components/ui.js
    connBadge) check NX.sample first, so they do nothing once this is gone.
    ========================================================================== */
@@ -5506,7 +5505,7 @@ body::before,body::after { filter:none; opacity:.35; }
   var live = NX.transports && NX.transports.live;
 
   if (!ENABLED || !live) {
-    NX.sample = { active: function () { return false; }, strip: function () { return ''; } };
+    NX.sample = { active: function () { return false; } };
     return;
   }
 
@@ -5603,7 +5602,7 @@ body::before,body::after { filter:none; opacity:.35; }
   var baseCommand = NX.hardware.command;
   var baseSetMode = NX.hardware.setOperatingMode;
   function refuse() {
-    NX.store.notify('warn', 'sample.blockTitle', 'sample.blockBody', null, { inBell: false, duration: 2600 });
+    NX.store.notify('warn', 'sim.blockTitle', 'sim.blockBody', null, { inBell: false, duration: 2600 });
     return Promise.resolve({ status: 'blocked', code: 'SAMPLE_MODE' });
   }
   NX.hardware.command = function () {
@@ -5621,18 +5620,7 @@ body::before,body::after { filter:none; opacity:.35; }
   };
 
   NX.sample = {
-    active: function () { return ENABLED; },
-    strip: function () {
-      if (!ENABLED) { return ''; }
-      return '<div class="mode-strip is-warn is-sample" role="status" data-sample="1">' +
-        NX.icon('alert', 'pulse-soft') +
-        '<div class="ms-body">' +
-        '<b>بيانات تجريبية · Sample data</b>' +
-        '<span class="ms-text">' +
-        '<span dir="rtl">الأرقام دي معمولة للعرض بس. مش جاية من Wokwi ولا من الجهاز، والأوامر متقفلة لحد ما تتشال.</span>' +
-        '<span dir="ltr">These readings are placeholders, not from Wokwi or the device. Device commands are disabled.</span>' +
-        '</span></div></div>';
-    }
+    active: function () { return ENABLED; }
   };
 })(window.NX = window.NX || {});
 </script>
@@ -5835,9 +5823,9 @@ body::before,body::after { filter:none; opacity:.35; }
   };
 
   ui.connBadge = function (conn) {
-    /* TEMPORARY sample readings (js/services/sample.source.js) */
+    /* TEMPORARY simulated readings (js/services/sample.source.js) */
     if (NX.sample && NX.sample.active()) {
-      return '<span class="badge is-warn"><span class="dot"></span>' + esc(t('sample.badge')) + '</span>';
+      return '<span class="badge is-info"><span class="dot"></span>' + esc(t('sim.badge')) + '</span>';
     }
     var map = {
       connected: { tone: 'ok', key: 'conn.live' },
@@ -6271,9 +6259,9 @@ body::before,body::after { filter:none; opacity:.35; }
 
   /* One place decides how the link to the device is described. */
   function linkState() {
-    /* TEMPORARY sample readings (js/services/sample.source.js) */
+    /* TEMPORARY simulated readings (js/services/sample.source.js) */
     if (NX.sample && NX.sample.active()) {
-      return { dot: 'warn', label: t('sample.pill'), sub: t('sample.pillSub'), tone: 'is-warn', pulse: false };
+      return { dot: 'ok', label: t('sim.pill'), sub: t('sim.pillSub'), tone: 'is-ok', pulse: true };
     }
     var c = s.conn.status;
     if (c === 'connected') {
@@ -6363,7 +6351,7 @@ body::before,body::after { filter:none; opacity:.35; }
         '<span class="dot' + (link.pulse ? ' pulse' : '') + '" style="background:var(--' +
         (link.dot === 'ok' ? 'ok' : link.dot === 'warn' ? 'warn' : 'danger') + ')"></span>' +
         '<span class="label">' + esc(link.label) + '</span>' +
-        '<span class="label-short">' + esc(link.label) + '</span></span>' +
+        '<span class="label-short">' + esc(NX.sample && NX.sample.active() ? t('sim.pillShort') : link.label) + '</span></span>' +
         '<span class="mode-pill' + (s.operating.mode === 'auto' ? ' is-auto' : '') + '" title="' + esc(t('header.operatingMode')) + '">' +
         NX.icon(NX.ui.opModeIcon(s.operating.mode)) +
         '<span class="mode-pill-text">' + esc(NX.ui.opModeLabel(s.operating.mode)) + '</span></span>' +
@@ -8184,8 +8172,6 @@ body::before,body::after { filter:none; opacity:.35; }
       NX.shell.sidebar() +
       '<div class="main">' +
       NX.shell.header() +
-      /* TEMPORARY sample readings (js/services/sample.source.js) */
-      (NX.sample ? NX.sample.strip() : '') +
       linkStrip() +
       '<main class="content" id="content" tabindex="-1">' + pageHtml() + '</main>' +
       NX.shell.footer() +

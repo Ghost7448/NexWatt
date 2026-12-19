@@ -2273,6 +2273,146 @@ html[data-motion="reduced"] .device-tile:hover { transform: none; }
   .dot.pulse::after, .pulse-soft { animation: none; }
 }
 </style>
+
+<style id="nexwatt-liquid-glass">
+/* NexWatt · Liquid Glass visual layer */
+:root {
+  --nx-glass: color-mix(in srgb, var(--surface) 66%, transparent);
+  --nx-glass-strong: color-mix(in srgb, var(--surface) 82%, transparent);
+  --nx-glass-border: color-mix(in srgb, var(--text) 13%, transparent);
+  --nx-glass-shadow: 0 18px 55px rgba(0, 12, 28, .20), inset 0 1px 0 rgba(255,255,255,.30);
+  --nx-glass-blur: 22px;
+}
+html, body { min-height:100%; }
+body {
+  background:
+    radial-gradient(ellipse at 12% 8%, color-mix(in srgb, var(--accent) 19%, transparent), transparent 38%),
+    radial-gradient(ellipse at 88% 22%, rgba(92,112,255,.13), transparent 34%),
+    radial-gradient(ellipse at 72% 92%, rgba(0,210,190,.10), transparent 36%),
+    var(--app-bg);
+  background-attachment: fixed;
+}
+body::before, body::after {
+  content:""; position:fixed; z-index:-1; pointer-events:none; border-radius:50%;
+  filter:blur(2px); opacity:.55; animation:nx-orbit 19s ease-in-out infinite alternate;
+}
+body::before {
+  width:340px;height:340px;top:8%;right:-110px;
+  background:radial-gradient(circle, color-mix(in srgb,var(--accent) 24%,transparent),transparent 68%);
+}
+body::after {
+  width:280px;height:280px;bottom:4%;left:-100px;
+  background:radial-gradient(circle,rgba(92,112,255,.18),transparent 70%);
+  animation-duration:24s;animation-delay:-7s;
+}
+.app { background:transparent; }
+.sidebar {
+  background:linear-gradient(155deg,rgba(8,25,44,.88),rgba(7,19,35,.72)) !important;
+  border-inline-end:1px solid rgba(255,255,255,.12) !important;
+  box-shadow:18px 0 60px rgba(0,10,25,.12),inset -1px 0 0 rgba(255,255,255,.05);
+  -webkit-backdrop-filter:blur(28px) saturate(145%);
+  backdrop-filter:blur(28px) saturate(145%);
+}
+html[data-theme="light"] .sidebar {
+  background:linear-gradient(155deg,rgba(255,255,255,.88),rgba(236,246,255,.76)) !important;
+  box-shadow:18px 0 60px rgba(20,50,80,.08);
+}
+.header {
+  background:color-mix(in srgb,var(--header-bg) 72%,transparent) !important;
+  border-bottom:1px solid var(--nx-glass-border) !important;
+  -webkit-backdrop-filter:blur(24px) saturate(160%);
+  backdrop-filter:blur(24px) saturate(160%);
+  box-shadow:0 8px 30px rgba(0,15,35,.06);
+}
+.metric,.device-tile,.sensor-card,.device-panel,.etile,.alert-item,
+.mode-strip,.mode-banner,.card,.set-block,.role-card,.result-card,
+.help-hero,.auth-card,.theme-opt,.tour-card,.table-wrap,.chart-wrap {
+  position:relative;
+  background:var(--nx-glass) !important;
+  border:1px solid var(--nx-glass-border) !important;
+  border-radius:20px !important;
+  box-shadow:var(--nx-glass-shadow);
+  -webkit-backdrop-filter:blur(var(--nx-glass-blur)) saturate(155%);
+  backdrop-filter:blur(var(--nx-glass-blur)) saturate(155%);
+  transition:transform .42s cubic-bezier(.2,.8,.2,1),box-shadow .42s ease,
+    border-color .35s ease,background .35s ease;
+}
+.metric::before,.device-tile::before,.sensor-card::before,.device-panel::before,
+.etile::before,.alert-item::before,.card::before,.set-block::before {
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,255,255,.16),transparent 38%,rgba(255,255,255,.035) 72%,transparent);
+  opacity:.85;
+}
+.metric:hover,.device-tile:hover,.sensor-card:hover,.device-panel:hover,
+.etile:hover,.alert-item:hover,.card:hover,.set-block:hover,.role-card:hover,
+.result-card:hover,.theme-opt:hover {
+  transform:translateY(-5px);
+  border-color:color-mix(in srgb,var(--accent) 42%,var(--nx-glass-border)) !important;
+  box-shadow:0 24px 65px rgba(0,12,30,.20),inset 0 1px 0 rgba(255,255,255,.35);
+}
+.nav-item {
+  border:1px solid transparent;
+  border-radius:13px;
+  transition:background .28s ease,transform .28s ease,border-color .28s ease;
+}
+.nav-item:hover { transform:translateX(4px);background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.10); }
+html[dir="rtl"] .nav-item:hover { transform:translateX(-4px); }
+.btn,.icon-btn,.cmd-btn,.mode-chip,.tab,.segmented button,.theme-opt,.accent-opt {
+  transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s ease,
+    background .25s ease,border-color .25s ease,filter .25s ease;
+}
+.btn:hover,.icon-btn:hover,.cmd-btn:hover,.mode-chip:hover,.tab:hover {
+  transform:translateY(-2px);
+  box-shadow:0 10px 25px rgba(0,12,30,.15);
+}
+.btn:active,.icon-btn:active,.cmd-btn:active { transform:scale(.97); }
+.btn-primary { box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 25%,transparent); }
+input,select,textarea,.input {
+  background:color-mix(in srgb,var(--surface) 62%,transparent) !important;
+  border-color:var(--nx-glass-border) !important;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  transition:border-color .25s ease,box-shadow .25s ease,background .25s ease;
+}
+input:focus,select:focus,textarea:focus,.input:focus {
+  border-color:var(--accent) !important;
+  box-shadow:0 0 0 4px var(--accent-soft),0 8px 25px rgba(0,12,30,.08);
+}
+.toast,.modal,.pop,.drawer,.tour-card {
+  -webkit-backdrop-filter:blur(26px) saturate(155%);
+  backdrop-filter:blur(26px) saturate(155%);
+}
+.toast { border:1px solid var(--nx-glass-border);box-shadow:0 20px 60px rgba(0,10,25,.2); }
+.modal { background:color-mix(in srgb,var(--surface) 82%,transparent); }
+.status-dot,.dot,.pulse { animation:nx-pulse 2.2s ease-in-out infinite; }
+.page-title,.section-head,.crumbs { animation:nx-rise .65s both; }
+.metric,.device-tile,.sensor-card,.device-panel,.etile,.alert-item,.mode-strip {
+  animation:nx-rise .7s both;
+}
+.metric:nth-child(2),.device-tile:nth-child(2),.sensor-card:nth-child(2),.etile:nth-child(2){animation-delay:.07s}
+.metric:nth-child(3),.device-tile:nth-child(3),.sensor-card:nth-child(3),.etile:nth-child(3){animation-delay:.14s}
+.metric:nth-child(4),.device-tile:nth-child(4),.sensor-card:nth-child(4),.etile:nth-child(4){animation-delay:.21s}
+@keyframes nx-rise { from{opacity:0;transform:translateY(16px) scale(.985)} to{opacity:1;transform:translateY(0) scale(1)} }
+@keyframes nx-pulse { 0%,100%{filter:drop-shadow(0 0 0 transparent);opacity:1} 50%{filter:drop-shadow(0 0 7px currentColor);opacity:.72} }
+@keyframes nx-orbit { from{transform:translate3d(0,-12px,0) scale(.96)} to{transform:translate3d(-24px,28px,0) scale(1.08)} }
+@media (max-width:760px) {
+  :root { --nx-glass-blur:16px; }
+  .metric,.device-tile,.sensor-card,.device-panel,.etile,.alert-item,.card,.set-block,
+  .role-card,.result-card,.help-hero,.auth-card,.tour-card { border-radius:16px !important; }
+  body::before { width:230px;height:230px;right:-130px; }
+  body::after { width:190px;height:190px;left:-120px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  body::before,body::after,.metric,.device-tile,.sensor-card,.device-panel,.etile,
+  .alert-item,.mode-strip,.page-title,.section-head,.crumbs,.status-dot,.dot,.pulse {
+    animation:none !important;
+  }
+  .metric,.device-tile,.sensor-card,.device-panel,.etile,.alert-item,.card,.set-block,
+  .role-card,.result-card,.theme-opt,.btn,.icon-btn,.cmd-btn,.mode-chip,.tab {
+    transition:none !important;
+  }
+}
+</style>
+
 </head>
 <body>
 

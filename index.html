@@ -2594,6 +2594,12 @@ body::before,body::after { filter:none; opacity:.35; }
     'conn.connectingSub': 'opening the broker link',
     'conn.offline': 'Offline',
     'conn.offlineSub': 'no telemetry',
+    /* TEMPORARY sample readings (js/services/sample.source.js) */
+    'sample.pill': 'Sample data',
+    'sample.pillSub': 'not from the device',
+    'sample.badge': 'Sample',
+    'sample.blockTitle': 'Sample data',
+    'sample.blockBody': 'Device commands are off while the sample readings are shown.',
 
     'theme.switchDark': 'Switch to the dark theme',
     'theme.switchLight': 'Switch to the light theme',
@@ -3208,6 +3214,12 @@ body::before,body::after { filter:none; opacity:.35; }
     'conn.connectingSub': 'بيفتح الاتصال بالبروكر',
     'conn.offline': 'غير متصل',
     'conn.offlineSub': 'مفيش بيانات',
+    /* TEMPORARY sample readings (js/services/sample.source.js) */
+    'sample.pill': 'بيانات تجريبية',
+    'sample.pillSub': 'مش من الجهاز',
+    'sample.badge': 'تجريبي',
+    'sample.blockTitle': 'بيانات تجريبية',
+    'sample.blockBody': 'أوامر الجهاز متقفلة طول ما البيانات التجريبية معروضة.',
 
     'theme.switchDark': 'الوضع الغامق',
     'theme.switchLight': 'الوضع الفاتح',
@@ -5462,6 +5474,169 @@ body::before,body::after { filter:none; opacity:.35; }
 })(window.NX = window.NX || {});
 </script>
 
+<!-- TEMPORARY: sample readings (added 2026-12-19 at the owner's request) -->
+<style id="nexwatt-sample-strip">
+.mode-strip.is-sample { flex-wrap: wrap; }
+.mode-strip.is-sample .ms-body { flex: 1 1 100%; }
+.mode-strip.is-sample .ms-text { white-space: normal; overflow: visible; text-overflow: clip; }
+.mode-strip.is-sample .ms-text span { display: block; }
+</style>
+<script>
+/* js/services/sample.source.js */
+/* ==========================================================================
+   NexWatt — TEMPORARY sample readings
+
+   Added on 2026-12-19 at the owner's request: the dashboard shows placeholder
+   readings until he asks for them to be removed. Everything here stays local
+   to the page:
+     - the sample snapshot replaces the transport's read() result, so nothing
+       is published to the broker and the real telemetry buffer is untouched;
+     - command and mode changes come back blocked, so nothing reaches a device;
+     - a labelled strip says the numbers are samples, in Arabic and English.
+
+   To remove: delete this <style> and <script> block. The three call sites
+   (js/app.js render, js/components/shell.js linkState, js/components/ui.js
+   connBadge) check NX.sample first, so they do nothing once this is gone.
+   ========================================================================== */
+(function (NX) {
+  'use strict';
+
+  var ENABLED = true;
+
+  var live = NX.transports && NX.transports.live;
+
+  if (!ENABLED || !live) {
+    NX.sample = { active: function () { return false; }, strip: function () { return ''; } };
+    return;
+  }
+
+  /* One synthetic document every 1.8 s, the cadence a healthy simulator run
+     showed in the last production test. Values drift so the page looks alive. */
+  var TICK_MS = 1800;
+  var started = Date.now();
+  var ticks = 0;
+  var tempC = 25.1;
+  var kwh = 3.421;
+  var occSince = started;
+  var occNow = null;
+
+  function round(v, d) { var f = Math.pow(10, d); return Math.round(v * f) / f; }
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+  function components() {
+    function c(name) { return { name: name, state: 'HEALTHY', category: '', code: '', message: '' }; }
+    return {
+      pir: c('PIR'), mmwave: c('mmWave'), lux: c('BH1750 lux'), temp: c('DS18B20'),
+      meter: c('PZEM meter'), servo: c('Servo'), ir: c('IR transmitter')
+    };
+  }
+
+  function snapshot() {
+    var now = Date.now();
+    ticks += 1;
+
+    /* Occupancy alternates every two minutes so both states are visible. */
+    var occupied = (Math.floor((now - started) / 120000) % 2) === 0;
+    if (occupied !== occNow) { occNow = occupied; occSince = now; }
+
+    tempC = clamp(tempC + (Math.random() - 0.5) * 0.09, 23.2, 26.9);
+    var acOn = tempC > 24.5;
+    var lightOn = occupied;
+    var lux = lightOn ? Math.round(930 + Math.random() * 70) : Math.round(3 + Math.random() * 4);
+    var watts = (acOn ? Math.round(806 + Math.random() * 44) : 0) + (lightOn ? 9 : 0);
+    var volts = round(230.2 + Math.random() * 0.7, 1);
+    var amps = watts > 0 ? round(watts / volts, 2) : 0;
+    kwh += watts * TICK_MS / 3600000000;
+
+    return {
+      ok: true,
+      sample: true,
+      ts: now,
+      sensors: {
+        pir: { value: occupied ? 'motion' : 'none', at: now },
+        mmwave: { value: occupied ? 'present' : 'absent', at: now },
+        temperature: { value: round(tempC, 2), at: now },
+        lux: { value: lux, at: now }
+      },
+      occupancy: occupied ? 'occupied' : 'empty',
+      occupancySince: occSince,
+      devices: {
+        ac: { confirmed: acOn ? 'on' : 'off' },
+        light: { confirmed: lightOn ? 'on' : 'off' }
+      },
+      operatingMode: 'auto',
+      energy: { voltage: volts, current: amps, power: watts, energy: round(kwh, 4) },
+      system: {
+        firmware: 'nexwatt-302217',
+        transport: 'sample',
+        errors: [],
+        health: 'OK',
+        healthNote: '',
+        components: components(),
+        cfg: {
+          setpoint_c: 24, band_c: 0.5, empty_confirm_s: 60,
+          ac_empty_delay_s: 300, lux_bright: 300, time_scale: 1
+        },
+        uptimeMs: now - started,
+        sensorTempC: round(tempC - 0.6, 2)
+      },
+      stale: false,
+      ageMs: 0,
+      rate: round(1000 / TICK_MS, 1),
+      count: ticks
+    };
+  }
+
+  /* The broker link is only ever read. Samples never reach publish(). */
+  var baseRead = live.read;
+  var baseSend = live.send;
+  live.read = function () {
+    if (!ENABLED) { return baseRead.apply(live, arguments); }
+    return Promise.resolve(snapshot());
+  };
+  live.send = function () {
+    if (!ENABLED) { return baseSend.apply(live, arguments); }
+    return Promise.resolve({ status: 'blocked', code: 'SAMPLE_MODE', at: Date.now(), detail: 'sample mode' });
+  };
+
+  /* Commands and mode changes are refused before they reach the transport. */
+  var baseCommand = NX.hardware.command;
+  var baseSetMode = NX.hardware.setOperatingMode;
+  function refuse() {
+    NX.store.notify('warn', 'sample.blockTitle', 'sample.blockBody', null, { inBell: false, duration: 2600 });
+    return Promise.resolve({ status: 'blocked', code: 'SAMPLE_MODE' });
+  }
+  NX.hardware.command = function () {
+    return ENABLED ? refuse() : baseCommand.apply(NX.hardware, arguments);
+  };
+  NX.hardware.setOperatingMode = function () {
+    return ENABLED ? refuse() : baseSetMode.apply(NX.hardware, arguments);
+  };
+
+  /* Sample readings never write to the activity log. */
+  var baseLog = NX.store.logEvent;
+  NX.store.logEvent = function () {
+    if (ENABLED) { return; }
+    return baseLog.apply(NX.store, arguments);
+  };
+
+  NX.sample = {
+    active: function () { return ENABLED; },
+    strip: function () {
+      if (!ENABLED) { return ''; }
+      return '<div class="mode-strip is-warn is-sample" role="status" data-sample="1">' +
+        NX.icon('alert', 'pulse-soft') +
+        '<div class="ms-body">' +
+        '<b>بيانات تجريبية · Sample data</b>' +
+        '<span class="ms-text">' +
+        '<span dir="rtl">الأرقام دي معمولة للعرض بس. مش جاية من Wokwi ولا من الجهاز، والأوامر متقفلة لحد ما تتشال.</span>' +
+        '<span dir="ltr">These readings are placeholders, not from Wokwi or the device. Device commands are disabled.</span>' +
+        '</span></div></div>';
+    }
+  };
+})(window.NX = window.NX || {});
+</script>
+
 <!-- Components -->
 <script>
 /* js/components/toast.js */
@@ -5660,6 +5835,10 @@ body::before,body::after { filter:none; opacity:.35; }
   };
 
   ui.connBadge = function (conn) {
+    /* TEMPORARY sample readings (js/services/sample.source.js) */
+    if (NX.sample && NX.sample.active()) {
+      return '<span class="badge is-warn"><span class="dot"></span>' + esc(t('sample.badge')) + '</span>';
+    }
     var map = {
       connected: { tone: 'ok', key: 'conn.live' },
       stale: { tone: 'warn', key: 'conn.stale' },
@@ -6092,6 +6271,10 @@ body::before,body::after { filter:none; opacity:.35; }
 
   /* One place decides how the link to the device is described. */
   function linkState() {
+    /* TEMPORARY sample readings (js/services/sample.source.js) */
+    if (NX.sample && NX.sample.active()) {
+      return { dot: 'warn', label: t('sample.pill'), sub: t('sample.pillSub'), tone: 'is-warn', pulse: false };
+    }
     var c = s.conn.status;
     if (c === 'connected') {
       return { dot: 'ok', label: t('conn.live'), sub: t('conn.liveSub'), tone: 'is-ok', pulse: true };
@@ -8001,6 +8184,8 @@ body::before,body::after { filter:none; opacity:.35; }
       NX.shell.sidebar() +
       '<div class="main">' +
       NX.shell.header() +
+      /* TEMPORARY sample readings (js/services/sample.source.js) */
+      (NX.sample ? NX.sample.strip() : '') +
       linkStrip() +
       '<main class="content" id="content" tabindex="-1">' + pageHtml() + '</main>' +
       NX.shell.footer() +

@@ -2413,6 +2413,84 @@ input:focus,select:focus,textarea:focus,.input:focus {
 }
 </style>
 
+
+<style id="nexwatt-stability-pass">
+/* NexWatt · Stability + responsive pass */
+@media (min-width:1025px) {
+  .sidebar {
+    position:fixed !important; inset-block:0 !important; inset-inline-start:0 !important;
+    inset-inline-end:auto !important; width:var(--sidebar-w) !important;
+    height:100vh !important; height:100dvh !important; min-height:0 !important;
+    align-self:start !important; overflow:hidden !important; transform:none !important;
+    transition:width .24s ease,background .25s ease !important;
+  }
+  .app.is-collapsed .sidebar { width:var(--sidebar-w-collapsed) !important; }
+  .sidebar .nav {
+    min-height:0 !important; flex:1 1 auto !important; overflow-y:auto !important;
+    overscroll-behavior:contain; scrollbar-gutter:stable;
+  }
+  .sidebar .brand,.sidebar .sidebar-foot { flex:0 0 auto; }
+}
+@media (max-width:1024px) {
+  .sidebar {
+    position:fixed !important; inset-block:0 !important;
+    height:100vh !important; height:100dvh !important; min-height:0 !important;
+    overflow:hidden !important; z-index:80 !important; will-change:transform;
+  }
+  .sidebar .nav {
+    min-height:0 !important; flex:1 1 auto !important; overflow-y:auto !important;
+    overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+  }
+  .sidebar .brand,.sidebar .sidebar-foot { flex:0 0 auto; }
+  .app.drawer-open { overflow:hidden; }
+  .scrim { z-index:75 !important; }
+}
+@media (max-width:760px) {
+  body { background-attachment:scroll; }
+  .content { min-width:0; overflow-x:clip; }
+  .section-head { align-items:flex-start; flex-wrap:wrap; }
+  .footer { align-items:flex-start; }
+}
+@media (max-width:420px) {
+  .header-tools { min-width:0; }
+  .conn-pill { max-width:82px; }
+  .page-title { max-width:42vw; }
+}
+/* Reduce GPU work: moderate blur, lighter shadows and no layout-shifting hover. */
+:root { --nx-glass-blur:12px; }
+@media (max-width:760px) { :root { --nx-glass-blur:9px; } }
+.metric,.device-tile,.sensor-card,.device-panel,.etile,.alert-item,
+.mode-strip,.mode-banner,.card,.set-block,.role-card,.result-card,
+.help-hero,.auth-card,.theme-opt,.tour-card,.table-wrap,.chart-wrap {
+  -webkit-backdrop-filter:blur(var(--nx-glass-blur)) saturate(125%);
+  backdrop-filter:blur(var(--nx-glass-blur)) saturate(125%);
+  box-shadow:0 10px 28px rgba(0,12,28,.12),inset 0 1px 0 rgba(255,255,255,.20);
+  transition:box-shadow .22s ease,border-color .22s ease,background .22s ease;
+}
+@media (hover:hover) and (pointer:fine) {
+  .metric:hover,.device-tile:hover,.sensor-card:hover,.device-panel:hover,
+  .etile:hover,.alert-item:hover,.card:hover,.set-block:hover,.role-card:hover,
+  .result-card:hover,.theme-opt:hover {
+    transform:translateY(-2px);
+    box-shadow:0 14px 34px rgba(0,12,28,.16),inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  .nav-item:hover { transform:none; }
+}
+@media (hover:none), (pointer:coarse) {
+  .metric:hover,.device-tile:hover,.sensor-card:hover,.device-panel:hover,
+  .etile:hover,.alert-item:hover,.card:hover,.set-block:hover,.role-card:hover,
+  .result-card:hover,.theme-opt:hover,.nav-item:hover { transform:none !important; }
+}
+body::before,body::after { filter:none; opacity:.35; }
+@media (max-width:760px) { body::before,body::after { animation:none; } }
+@media (prefers-reduced-motion:reduce) {
+  .sidebar,.nav-item,.metric,.device-tile,.sensor-card,.device-panel,.etile,
+  .alert-item,.card,.set-block,.role-card,.result-card,.theme-opt,.btn,.icon-btn {
+    transition:none !important; animation:none !important;
+  }
+}
+</style>
+
 </head>
 <body>
 
